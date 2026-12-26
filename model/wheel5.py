@@ -3,7 +3,7 @@
 import math
 from pathlib import Path
 import numpy as np
-from geometry import box, cylinder, tube, merge, rot_z, T
+from geometry import box, cylinder, tube, merge, rot_z
 from glb import encode
 
 ROOT = Path(__file__).resolve().parents[1]
