@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import bytes from '../assets/wheel5.glb';
 import { groups, stationInfo } from './catalog.js';
-import { transform, pose } from './motion.js';
+import { FIRST_STATION, transform, pose } from './motion.js';
 
 const $ = id => document.getElementById(id);
 const pressed = (node, on) => node.setAttribute('aria-pressed', String(on));
@@ -76,9 +76,9 @@ async function init() {
   let route = false, detail = false, playing = false, progress = 0, savedGap = k;
   let playback = 0;
   const ports = [
-    [$('inlet'), -0.389 * scale, 0.205 * scale, '02'],
-    [$('middle'), 0 * scale, 0.445 * scale, '03'],
-    [$('outlet'), 0.389 * scale, 0.205 * scale, '04'],
+    {tag: $('inlet'), x: -0.389 * scale, y: 0.205 * scale, station: FIRST_STATION},
+    {tag: $('middle'), x: 0 * scale, y: 0.445 * scale, station: 3},
+    {tag: $('outlet'), x: 0.389 * scale, y: 0.205 * scale, station: 4},
   ];
   const center = new T.Vector3();
   const directions = {
@@ -120,12 +120,11 @@ async function init() {
     const showPorts = route && view === 'front' && camera.zoom < 1.18;
     $('ports').hidden = !showPorts;
     if (showPorts) {
-      for (const [tag, x, y, n] of ports) {
+      for (const {tag, x, y} of ports) {
         const p = new T.Vector3(x, y, 0).project(camera);
         const half = tag.offsetWidth / 2 + 5;
         tag.style.left = Math.min(width-half, Math.max(half, (1+p.x)*width/2)) + 'px';
         tag.style.top = Math.max(80, Math.min(height-56, (1-p.y)*height/2)) + 'px';
-        tag.classList.toggle('lit', $('phase').textContent.includes(n));
       }
     }
     const show = !route && labels && selection === null && camera.zoom < 1.35 && view === 'angle';
@@ -266,7 +265,7 @@ async function init() {
     const btn = document.createElement('button');
     btn.textContent = pad(n);
     btn.setAttribute('aria-label', stationInfo(n).label);
-    if ([2, 3, 4].includes(n)) btn.className = 'port';
+    if (ports.some(port => port.station === n)) btn.className = 'port';
     btn.onclick = () => choose(n);
     $('grid').append(btn);
     return btn;
@@ -327,6 +326,7 @@ async function init() {
     const state = pose(progress, detail);
     move(state);
     $('phase').textContent = state.label;
+    for (const {tag, station} of ports) tag.classList.toggle('lit', state.station === station);
     $('travel').value = String(Math.round(progress * 1000));
     $('travel').setAttribute('aria-valuetext', state.label + ' ' + Math.round(progress*100) + '%');
     $('stage').dataset.route = detail ? 'detail' : 'full';
@@ -348,7 +348,7 @@ async function init() {
     // A single highlighted example is easier to follow than a full load.
     for (const {mesh} of meshes) {
       if (['sample','strip'].includes(mesh.userData.role)) {
-        mesh.visible = mesh.userData.station === 2;
+        mesh.visible = mesh.userData.station === FIRST_STATION;
         if (mesh.userData.role === 'sample') mesh.material.emissive.setHex(0xffa300);
       }
       if (mesh.userData.partId !== 'E12' || mesh.userData.side !== 1) continue;
